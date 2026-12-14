@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d20">
+<title>TV Hub Portal | Developer Temo</title>
+
+<style>
+:root{
+ --cyan:#65e5ff;
+ --purple:#9875ff;
+ --gold:#e7c77a;
+ --glass:rgba(255,255,255,.075);
+ --border:rgba(255,255,255,.16);
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ font-family:Arial,sans-serif;
+ color:#fff;
+ background:
+ radial-gradient(ellipse at 10% 10%,#31205d 0,transparent 45%),
+ radial-gradient(ellipse at 90% 80%,#064c62 0,transparent 42%),
+ linear-gradient(135deg,#080b19,#10162c,#080b19);
+ overflow-x:hidden;
+}
+body:before,body:after{
+ content:"";
+ position:fixed;
+ width:280px;height:280px;
+ border-radius:50%;
+ filter:blur(85px);
+ opacity:.28;
+ pointer-events:none;
+ animation:float 9s infinite alternate ease-in-out;
+ z-index:-1;
+}
+body:before{background:#7956ff;top:10%;left:-100px}
+body:after{background:#00c9e8;bottom:0;right:-100px;animation-delay:2s}
+@keyframes float{
+ from{transform:translate(0,0)}
+ to{transform:translate(60px,-50px)}
+}
+*{scroll-behavior:smooth}
+header{
+ max-width:1100px;
+ margin:auto;
+ padding:23px 20px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ border-bottom:1px solid #ffffff15;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+ width:45px;height:45px;
+ border:1px solid #e7c77a80;
+ border-radius:13px;
+ display:grid;place-items:center;
+ background:linear-gradient(145deg,#e7c77a30,#ffffff08);
+ color:var(--gold);font-size:23px;
+ box-shadow:0 0 25px #e7c77a20;
+}
+.logo-name{font-size:23px;font-weight:bold;letter-spacing:1px}
+.logo-name span{color:var(--gold)}
+.lang{
+ background:var(--glass);color:white;
+ border:1px solid var(--border);
+ padding:10px;border-radius:10px;
+}
+.lang option{background:#151b31}
+main{max-width:950px;margin:auto;padding:35px 18px}
+.hero{text-align:center;padding:30px 10px 38px}
+.eyebrow{
+ display:inline-block;
+ padding:8px 17px;border-radius:30px;
+ background:#ffffff0d;border:1px solid #ffffff20;
+ color:var(--cyan);font-size:12px;
+ letter-spacing:2px;
+}
+.hero h1{
+ font-size:clamp(34px,7vw,55px);
+ margin:23px 0 12px;
+ letter-spacing:1px;
+}
+.hero h1 span{
+ background:linear-gradient(90deg,#fff,var(--gold),var(--cyan));
+ -webkit-background-clip:text;
+ color:transparent;
+}
+.hero p{color:#aebbd2;line-height:1.9;font-size:15px}
+.glow-line{
+ height:2px;width:90px;margin:22px auto;
+ background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+ box-shadow:0 0 15px var(--cyan);
+}
+.card{
+ max-width:600px;margin:auto;
+ padding:28px;
+ background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));
+ border:1px solid var(--border);
+ border-radius:23px;
+ backdrop-filter:blur(22px);
+ -webkit-backdrop-filter:blur(22px);
+ box-shadow:0 25px 70px #0005,inset 0 1px #ffffff18;
+}
+.card-title{text-align:center;margin:0 0 8px;font-size:23px}
+.subtitle{text-align:center;color:#aab7ca;font-size:13px;line-height:1.8}
+.device{
+ margin:22px 0;
+ padding:17px;
+ border-radius:15px;
+ background:#00000025;
+ border:1px solid #ffffff17;
+}
+.device-top{display:flex;justify-content:space-between;align-items:center}
+.device small{color:#9eabc1}
+.status{color:#75edbb;font-size:12px}
+.device-code{
+ direction:ltr;text-align:center;
+ font-size:20px;letter-spacing:2px;
+ color:var(--gold);margin-top:12px;
+ font-weight:bold;overflow-wrap:anywhere;
+}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:23px 0}
+.tab{
+ padding:14px 8px;border-radius:12px;
+ background:#ffffff08;color:#b8c5d8;
+ border:1px solid #ffffff20;
+ cursor:pointer;font-size:14px;
+}
+.tab.active{
+ color:white;
+ border-color:#70dfff90;
+ background:linear-gradient(120deg,#1685a844,#7656d844);
+ box-shadow:0 0 20px #3acfff18;
+}
+label{display:block;font-size:13px;margin:17px 0 9px;color:#dce7f5}
+input{
+ width:100%;padding:15px;
+ border-radius:11px;
+ border:1px solid #ffffff24;
+ background:rgba(5,12,30,.6);
+ color:white;font-size:15px;outline:none;
+}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #65e5ff18}
+input::placeholder{color:#76869f}
+.fields{display:none}
+.fields.active{display:block;animation:appear .35s ease}
+@keyframes appear{
+ from{opacity:0;transform:translateY(10px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.primary{
+ width:100%;padding:16px;margin-top:24px;
+ border:1px solid #ffffff35;border-radius:12px;
+ color:white;font-size:16px;font-weight:bold;
+ background:linear-gradient(100deg,#087eaa,#6950b9);
+ cursor:pointer;
+ box-shadow:0 8px 28px #276ac044;
+ transition:.25s;
+}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.notice{
+ margin-top:17px;padding:13px;
+ background:#65e5ff0b;border:1px solid #65e5ff25;
+ border-radius:11px;color:#b5cce0;
+ font-size:12px;line-height:1.8;text-align:center;
+}
+.features{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:13px;margin:32px 0;
+}
+.feature{
+ text-align:center;padding:19px 10px;
+ background:#ffffff09;border:1px solid #ffffff16;
+ border-radius:15px;
+}
+.feature .icon{font-size:25px;margin-bottom:10px}
+.feature b{display:block;font-size:13px}
+.feature small{display:block;color:#9eabc1;margin-top:7px;font-size:11px}
+.about{
+ max-width:600px;margin:30px auto;
+ text-align:center;padding:24px;
+ border-top:1px solid #ffffff15;
+}
+.about h3{color:var(--gold);font-size:16px}
+.about p{font-size:13px;color:#aab7ca;line-height:1.9}
+.developer{
+ display:inline-block;margin-top:8px;
+ padding:9px 18px;border:1px solid #e7c77a55;
+ border-radius:30px;color:var(--gold);
+ background:#e7c77a0b;font-size:13px;
+}
+footer{
+ text-align:center;padding:22px;
+ color:#74839d;font-size:12px;
+ border-top:1px solid #ffffff12;
+}
+.hidden{display:none!important}
+@media(max-width:500px){
+ main{padding:20px 13px}
+ .card{padding:21px 16px}
+ .features{gap:7px}
+ .feature{padding:15px 5px}
+ .feature b{font-size:11px}
+ .hero{padding-top:20px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">
+  <div class="logo-icon">✦</div>
+  <div class="logo-name">TV <span>HUB</span></div>
+ </div>
+ <select class="lang" id="language" onchange="changeLang()">
+  <option value="ar">العربية</option>
+  <option value="en">English</option>
+ </select>
+</header>
+
+<main>
+<section class="hero">
+ <div class="eyebrow">✦ SMART TV EXPERIENCE ✦</div>
+ <h1>TV HUB <span>PORTAL</span></h1>
+ <div class="glow-line"></div>
+ <p id="heroText">
+ بوابتك الذكية لإدارة اشتراكاتك وربط تلفزيونك بسهولة.
+ تجربة بسيطة، سريعة، وآمنة من هاتفك.
+ </p>
+</section>
+
+<section class="card">
+ <h2 class="card-title" id="formTitle">ربط اشتراك جديد</h2>
+ <p class="subtitle" id="formSubtitle">
+ أضف بيانات اشتراكك من الموبايل واربطها بتطبيق TV Hub.
+ </p>
+
+ <div class="device">
+  <div class="device-top">
+   <small id="deviceTitle">جهاز التلفزيون</small>
+   <span class="status">● <span id="statusText">بانتظار الربط</span></span>
+  </div>
+  <div class="device-code" id="deviceCode">بانتظار بيانات الجهاز</div>
+ </div>
+
+ <div class="tabs">
+  <button class="tab active" id="xtab" onclick="selectType('xtream')">
+   Xtream Codes
+  </button>
+  <button class="tab" id="mtab" onclick="selectType('m3u')">
+   M3U Playlist
+  </button>
+ </div>
+
+ <form id="playlistForm">
+  <div id="xtreamFields" class="fields active">
+   <label>Server URL</label>
+   <input id="server" type="url" placeholder="http://server.com:8080" autocomplete="url">
+
+   <label>Username</label>
+   <input id="username" placeholder="Enter username" autocomplete="username">
+
+   <label>Password</label>
+   <input id="password" type="password" placeholder="Enter password" autocomplete="off">
+  </div>
+
+  <div id="m3uFields" class="fields">
+   <label>M3U Playlist URL</label>
+   <input id="m3u" type="url" placeholder="https://example.com/playlist.m3u">
+  </div>
+
+  <label id="nameLabel">اسم الاشتراك (اختياري)</label>
+  <input id="playlistName" placeholder="My IPTV">
+
+  <button class="primary" type="submit" id="submitBtn">
+   ✦ حفظ وربط الاشتراك
+  </button>
+ </form>
+
+ <div class="notice" id="notice">
+  🔒 بياناتك ستُرسل من خلال اتصال آمن عند اكتمال ربط الموقع بالخادم.
+  هذه واجهة أولية، ولم يتم تفعيل إرسال الاشتراكات بعد.
+ </div>
+</section>
+
+<section class="features">
+ <div class="feature">
+  <div class="icon">📺</div>
+  <b>Smart TV</b>
+  <small>Samsung Tizen</small>
+ </div>
+ <div class="feature">
+  <div class="icon">🔐</div>
+  <b>Secure System</b>
+  <small>Device Linking</small>
+ </div>
+ <div class="feature">
+  <div class="icon">⚡</div>
+  <b>Easy Setup</b>
+  <small>Fast Activation</small>
+ </div>
+</section>
+
+<section class="about">
+ <h3>ABOUT TV HUB</h3>
+ <p>
+ منصة TV Hub لإدارة وربط اشتراكات IPTV بأجهزة التلفزيون الذكية،
+ مع تجربة استخدام عصرية وتصميم زجاجي أنيق.
+ </p>
+ <div class="developer">✦ Developed by Temo ✦</div>
+</section>
+</main>
+
+<footer>
+ TV HUB PORTAL © 2026 — All Rights Reserved
+ <br><br>
+ Designed with passion by Developer Temo
+</footer>
+
+<script>
+let currentType='xtream';
+
+const params=new URLSearchParams(location.search);
+const device=params.get('device');
+
+if(device){
+ document.getElementById('deviceCode').textContent=device;
+ document.getElementById('statusText').textContent='تم استقبال طلب الجهاز';
+}
+
+function selectType(type){
+ currentType=type;
+ document.getElementById('xtab').classList.toggle('active',type==='xtream');
+ document.getElementById('mtab').classList.toggle('active',type==='m3u');
+ document.getElementById('xtreamFields').classList.toggle('active',type==='xtream');
+ document.getElementById('m3uFields').classList.toggle('active',type==='m3u');
+}
+
+document.getElementById('playlistForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ alert('واجهة تجريبية فقط: لم يتم إرسال البيانات أو ربط الاشتراك بعد. سيتم تفعيل ذلك بعد إعداد الخادم الآمن.');
+});
+
+function changeLang(){
+ const en=document.getElementById('language').value==='en';
+ document.documentElement.lang=en?'en':'ar';
+ document.documentElement.dir=en?'ltr':'rtl';
+
+ document.getElementById('heroText').textContent=en?
+ 'Your smart gateway to manage subscriptions and connect your TV easily.':
+ 'بوابتك الذكية لإدارة اشتراكاتك وربط تلفزيونك بسهولة. تجربة بسيطة، سريعة، وآمنة من هاتفك.';
+
+ document.getElementById('formTitle').textContent=en?'Connect New Subscription':'ربط اشتراك جديد';
+ document.getElementById('formSubtitle').textContent=en?
+ 'Add your subscription from your phone and connect it to TV Hub.':
+ 'أضف بيانات اشتراكك من الموبايل واربطها بتطبيق TV Hub.';
+
+ document.getElementById('deviceTitle').textContent=en?'TV Device':'جهاز التلفزيون';
+ document.getElementById('statusText').textContent=en?'Waiting for connection':'بانتظار الربط';
+ document.getElementById('nameLabel').textContent=en?'Playlist Name (Optional)':'اسم الاشتراك (اختياري)';
+ document.getElementById('submitBtn').textContent=en?'✦ Save & Connect':'✦ حفظ وربط الاشتراك';
+
+ document.getElementById('notice').textContent=en?
+ '🔒 Secure transmission will be enabled after connecting the backend. This is currently a frontend preview; subscription submission is not active yet.':
+ '🔒 بياناتك ستُرسل من خلال اتصال آمن عند اكتمال ربط الموقع بالخادم. هذه واجهة أولية، ولم يتم تفعيل إرسال الاشتراكات بعد.';
+}
+</script>
+</body>
+</html>
