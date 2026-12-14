@@ -164,6 +164,7 @@ input::placeholder{color:#76869f}
  transition:.25s;
 }
 .primary:hover{transform:translateY(-2px);filter:brightness(1.15)}
+.primary:disabled{opacity:.6;cursor:wait;transform:none}
 .notice{
  margin-top:17px;padding:13px;
  background:#65e5ff0b;border:1px solid #65e5ff25;
@@ -250,28 +251,28 @@ footer{
  </div>
 
  <div class="tabs">
-  <button class="tab active" id="xtab" onclick="selectType('xtream')">
+  <button class="tab active" id="xtab" type="button" onclick="selectType('xtream')">
    Xtream Codes
   </button>
-  <button class="tab" id="mtab" onclick="selectType('m3u')">
+  <button class="tab" id="mtab" type="button" onclick="selectType('m3u')">
    M3U Playlist
   </button>
  </div>
 
  <form id="playlistForm">
   <div id="xtreamFields" class="fields active">
-   <label>Server URL</label>
+   <label id="serverLabel">Server URL</label>
    <input id="server" type="url" placeholder="http://server.com:8080" autocomplete="url">
 
-   <label>Username</label>
+   <label id="usernameLabel">Username</label>
    <input id="username" placeholder="Enter username" autocomplete="username">
 
-   <label>Password</label>
+   <label id="passwordLabel">Password</label>
    <input id="password" type="password" placeholder="Enter password" autocomplete="off">
   </div>
 
   <div id="m3uFields" class="fields">
-   <label>M3U Playlist URL</label>
+   <label id="m3uLabel">M3U Playlist URL</label>
    <input id="m3u" type="url" placeholder="https://example.com/playlist.m3u">
   </div>
 
@@ -284,8 +285,7 @@ footer{
  </form>
 
  <div class="notice" id="notice">
-  🔒 بياناتك ستُرسل من خلال اتصال آمن عند اكتمال ربط الموقع بالخادم.
-  هذه واجهة أولية، ولم يتم تفعيل إرسال الاشتراكات بعد.
+  🔒 افتح رابط هذه الصفحة من رمز QR الذي يظهر على التلفزيون لإرسال الاشتراك.
  </div>
 </section>
 
@@ -324,52 +324,310 @@ footer{
 </footer>
 
 <script>
-let currentType='xtream';
+/* TV HUB PORTAL CONNECTION */
 
-const params=new URLSearchParams(location.search);
-const device=params.get('device');
+const API_BASE = "https://tv-hub-api.developerdmar.workers.dev";
 
-if(device){
- document.getElementById('deviceCode').textContent=device;
- document.getElementById('statusText').textContent='تم استقبال طلب الجهاز';
+let currentType = "xtream";
+let isEnglish = false;
+let pairingCode = new URLSearchParams(location.search).get("code");
+
+/* عناصر الصفحة */
+const $ = id => document.getElementById(id);
+
+const form = $("playlistForm");
+const notice = $("notice");
+const submitBtn = $("submitBtn");
+
+/* رسائل الصفحة */
+function showMessage(message, type = "info"){
+ notice.textContent = message;
+
+ if(type === "success"){
+  notice.style.borderColor = "#75edbb80";
+  notice.style.color = "#75edbb";
+ }else if(type === "error"){
+  notice.style.borderColor = "#ff777780";
+  notice.style.color = "#ffaaaa";
+ }else{
+  notice.style.borderColor = "#65e5ff25";
+  notice.style.color = "#b5cce0";
+ }
 }
 
+/* استقبال رمز الربط القادم من QR */
+function initializePairing(){
+ if(pairingCode){
+  $("deviceCode").textContent = "••••••••••••";
+  $("statusText").textContent = isEnglish
+   ? "Pairing code received"
+   : "تم استقبال رمز الربط";
+
+  showMessage(
+   isEnglish
+   ? "Pairing code received. You can now enter your subscription details."
+   : "تم استقبال رمز الربط بنجاح. يمكنك الآن إدخال بيانات الاشتراك.",
+   "success"
+  );
+
+  /* إزالة الرمز من شريط العنوان بعد قراءته */
+  history.replaceState({}, document.title, location.pathname);
+ }else{
+  $("deviceCode").textContent = isEnglish
+   ? "Waiting for TV QR code"
+   : "بانتظار رمز التلفزيون";
+
+  $("statusText").textContent = isEnglish
+   ? "Waiting for connection"
+   : "بانتظار الربط";
+
+  showMessage(
+   isEnglish
+   ? "Open this portal using the pairing QR code displayed on your TV."
+   : "افتح هذه الصفحة من خلال رابط رمز QR الذي يظهر على التلفزيون حتى يتم ربط الاشتراك.",
+   "info"
+  );
+ }
+}
+
+/* اختيار نوع الاشتراك */
 function selectType(type){
- currentType=type;
- document.getElementById('xtab').classList.toggle('active',type==='xtream');
- document.getElementById('mtab').classList.toggle('active',type==='m3u');
- document.getElementById('xtreamFields').classList.toggle('active',type==='xtream');
- document.getElementById('m3uFields').classList.toggle('active',type==='m3u');
+ currentType = type;
+
+ $("xtab").classList.toggle("active", type === "xtream");
+ $("mtab").classList.toggle("active", type === "m3u");
+
+ $("xtreamFields").classList.toggle("active", type === "xtream");
+ $("m3uFields").classList.toggle("active", type === "m3u");
 }
 
-document.getElementById('playlistForm').addEventListener('submit',function(e){
+/* التحقق من صحة الرابط */
+function validWebUrl(value){
+ try{
+  const url = new URL(value.trim());
+  return url.protocol === "http:" || url.protocol === "https:";
+ }catch(error){
+  return false;
+ }
+}
+
+/* إرسال الاشتراك إلى الخادم */
+form.addEventListener("submit", async function(e){
  e.preventDefault();
- alert('واجهة تجريبية فقط: لم يتم إرسال البيانات أو ربط الاشتراك بعد. سيتم تفعيل ذلك بعد إعداد الخادم الآمن.');
+
+ if(!pairingCode){
+  showMessage(
+   isEnglish
+   ? "No pairing code found. Please open the portal using the TV QR code."
+   : "لم يتم العثور على رمز الربط. افتح الصفحة من خلال QR الموجود على التلفزيون.",
+   "error"
+  );
+  return;
+ }
+
+ let payload = {};
+ let subscriptionType = currentType;
+
+ const playlistName = $("playlistName").value.trim();
+
+ if(currentType === "xtream"){
+  const server = $("server").value.trim();
+  const username = $("username").value.trim();
+  const password = $("password").value;
+
+  if(!server || !username || !password){
+   showMessage(
+    isEnglish
+    ? "Please complete the server, username and password fields."
+    : "من فضلك أدخل عنوان السيرفر واسم المستخدم وكلمة المرور.",
+    "error"
+   );
+   return;
+  }
+
+  if(!validWebUrl(server)){
+   showMessage(
+    isEnglish
+    ? "Please enter a valid server URL starting with http:// or https://."
+    : "عنوان السيرفر غير صحيح. يجب أن يبدأ بـ http:// أو https://.",
+    "error"
+   );
+   return;
+  }
+
+  payload = {
+   server: server,
+   username: username,
+   password: password,
+   playlistName: playlistName
+  };
+
+ }else if(currentType === "m3u"){
+  const m3u = $("m3u").value.trim();
+
+  if(!m3u){
+   showMessage(
+    isEnglish
+    ? "Please enter your M3U playlist URL."
+    : "من فضلك أدخل رابط قائمة M3U.",
+    "error"
+   );
+   return;
+  }
+
+  if(!validWebUrl(m3u)){
+   showMessage(
+    isEnglish
+    ? "Please enter a valid M3U URL starting with http:// or https://."
+    : "رابط M3U غير صحيح. يجب أن يبدأ بـ http:// أو https://.",
+    "error"
+   );
+   return;
+  }
+
+  payload = {
+   m3u: m3u,
+   playlistName: playlistName
+  };
+ }
+
+ submitBtn.disabled = true;
+ submitBtn.textContent = isEnglish ? "Sending..." : "جارٍ إرسال الاشتراك...";
+
+ showMessage(
+  isEnglish
+  ? "Sending subscription securely. Please wait..."
+  : "جارٍ إرسال بيانات الاشتراك، من فضلك انتظر...",
+  "info"
+ );
+
+ try{
+  const response = await fetch(API_BASE + "/pair/submit", {
+   method: "POST",
+   headers: {
+    "Content-Type": "application/json"
+   },
+   body: JSON.stringify({
+    code: pairingCode,
+    subscriptionType: subscriptionType,
+    payload: payload
+   })
+  });
+
+  let result;
+
+  try{
+   result = await response.json();
+  }catch(error){
+   throw new Error(
+    isEnglish
+    ? "Invalid server response."
+    : "استجابة غير صحيحة من الخادم."
+   );
+  }
+
+  if(!response.ok || result.success === false){
+   throw new Error(
+    result.message ||
+    (isEnglish ? "Submission failed." : "فشل إرسال الاشتراك.")
+   );
+  }
+
+  showMessage(
+   isEnglish
+   ? "Subscription sent successfully. You can now return to your TV."
+   : "تم إرسال الاشتراك بنجاح. يمكنك الآن الرجوع إلى التلفزيون.",
+   "success"
+  );
+
+  $("statusText").textContent = isEnglish
+   ? "Subscription sent"
+   : "تم إرسال الاشتراك";
+
+  form.reset();
+
+ }catch(error){
+  showMessage(
+   (isEnglish ? "Error: " : "حدث خطأ: ") + error.message,
+   "error"
+  );
+
+ }finally{
+  submitBtn.disabled = false;
+  submitBtn.textContent = isEnglish
+   ? "✦ Save & Connect"
+   : "✦ حفظ وربط الاشتراك";
+ }
 });
 
+/* تغيير اللغة */
 function changeLang(){
- const en=document.getElementById('language').value==='en';
- document.documentElement.lang=en?'en':'ar';
- document.documentElement.dir=en?'ltr':'rtl';
+ isEnglish = $("language").value === "en";
 
- document.getElementById('heroText').textContent=en?
- 'Your smart gateway to manage subscriptions and connect your TV easily.':
- 'بوابتك الذكية لإدارة اشتراكاتك وربط تلفزيونك بسهولة. تجربة بسيطة، سريعة، وآمنة من هاتفك.';
+ document.documentElement.lang = isEnglish ? "en" : "ar";
+ document.documentElement.dir = isEnglish ? "ltr" : "rtl";
 
- document.getElementById('formTitle').textContent=en?'Connect New Subscription':'ربط اشتراك جديد';
- document.getElementById('formSubtitle').textContent=en?
- 'Add your subscription from your phone and connect it to TV Hub.':
- 'أضف بيانات اشتراكك من الموبايل واربطها بتطبيق TV Hub.';
+ $("heroText").textContent = isEnglish
+  ? "Your smart gateway to manage subscriptions and connect your TV easily. Simple, fast and convenient."
+  : "بوابتك الذكية لإدارة اشتراكاتك وربط تلفزيونك بسهولة. تجربة بسيطة، سريعة، وآمنة من هاتفك.";
 
- document.getElementById('deviceTitle').textContent=en?'TV Device':'جهاز التلفزيون';
- document.getElementById('statusText').textContent=en?'Waiting for connection':'بانتظار الربط';
- document.getElementById('nameLabel').textContent=en?'Playlist Name (Optional)':'اسم الاشتراك (اختياري)';
- document.getElementById('submitBtn').textContent=en?'✦ Save & Connect':'✦ حفظ وربط الاشتراك';
+ $("formTitle").textContent = isEnglish
+  ? "Connect New Subscription"
+  : "ربط اشتراك جديد";
 
- document.getElementById('notice').textContent=en?
- '🔒 Secure transmission will be enabled after connecting the backend. This is currently a frontend preview; subscription submission is not active yet.':
- '🔒 بياناتك ستُرسل من خلال اتصال آمن عند اكتمال ربط الموقع بالخادم. هذه واجهة أولية، ولم يتم تفعيل إرسال الاشتراكات بعد.';
+ $("formSubtitle").textContent = isEnglish
+  ? "Add your subscription from your phone and connect it to TV Hub."
+  : "أضف بيانات اشتراكك من الموبايل واربطها بتطبيق TV Hub.";
+
+ $("deviceTitle").textContent = isEnglish ? "TV Device" : "جهاز التلفزيون";
+
+ $("nameLabel").textContent = isEnglish
+  ? "Playlist Name (Optional)"
+  : "اسم الاشتراك (اختياري)";
+
+ $("serverLabel").textContent = "Server URL";
+ $("usernameLabel").textContent = "Username";
+ $("passwordLabel").textContent = "Password";
+ $("m3uLabel").textContent = "M3U Playlist URL";
+
+ $("server").placeholder = "http://server.com:8080";
+ $("username").placeholder = isEnglish ? "Enter username" : "أدخل اسم المستخدم";
+ $("password").placeholder = isEnglish ? "Enter password" : "أدخل كلمة المرور";
+ $("m3u").placeholder = "https://example.com/playlist.m3u";
+ $("playlistName").placeholder = isEnglish ? "My IPTV" : "اشتراكي";
+
+ submitBtn.textContent = isEnglish
+  ? "✦ Save & Connect"
+  : "✦ حفظ وربط الاشتراك";
+
+ if(pairingCode){
+  $("statusText").textContent = isEnglish
+   ? "Pairing code received"
+   : "تم استقبال رمز الربط";
+
+  showMessage(
+   isEnglish
+   ? "Pairing code received. You can now enter your subscription details."
+   : "تم استقبال رمز الربط بنجاح. يمكنك الآن إدخال بيانات الاشتراك.",
+   "success"
+  );
+ }else{
+  $("statusText").textContent = isEnglish
+   ? "Waiting for connection"
+   : "بانتظار الربط";
+
+  showMessage(
+   isEnglish
+   ? "Open this portal using the pairing QR code displayed on your TV."
+   : "افتح هذه الصفحة من خلال رابط رمز QR الذي يظهر على التلفزيون حتى يتم ربط الاشتراك.",
+   "info"
+  );
+ }
 }
+
+/* بدء الصفحة */
+initializePairing();
 </script>
+
 </body>
 </html>
